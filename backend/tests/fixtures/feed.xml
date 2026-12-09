@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Latest Telugu cinema news</title>
+    <link>https://www.123telugu.com</link>
+    <item>
+      <title>Chiranjeevi&#8217;s Megaverse: Show&#8217;s success depends on first episode</title>
+      <link>https://www.123telugu.com/mnews/chiranjeevis-megaverse-shows-success-depends-on-first-episode-avd.html?utm_source=rss</link>
+      <dc:creator><![CDATA[123telugu]]></dc:creator>
+      <pubDate>Thu, 03 Dec 2026 18:30:42 +0000</pubDate>
+      <category><![CDATA[Movie News]]></category>
+      <description><![CDATA[<p>Megaverse, Chiranjeevi's upcoming talk show, premieres on Netflix on December 18.</p><p>The post <a href="https://www.123telugu.com/mnews/chiranjeevis-megaverse.html">Megaverse</a> first appeared on <a href="https://www.123telugu.com">123telugu</a>.</p>]]></description>
+      <content:encoded><![CDATA[<img src="https://cdn.123telugu.com/content/wp-content/uploads/2026/11/Megaverse.webp" /><p>Megaverse, Chiranjeevi's upcoming talk show, premieres on Netflix on December 18.</p><p>Fans are eagerly waiting for the first promo.</p><p>The post <a href="#">Megaverse</a> first appeared on <a href="#">123telugu</a>.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Missing Image And Date Article</title>
+      <link>https://www.123telugu.com/mnews/missing-fields-sample.html</link>
+      <description><![CDATA[<p>Short summary without image or date.</p>]]></description>
+      <content:encoded><![CDATA[]]></content:encoded>
+    </item>
+    <item>
+      <title>New Photos : Anupama Parameswaran</title>
+      <link>https://gallery.123telugu.com/content/slideshows/2026/12/Anupama-03/imgpages/image0.html</link>
+      <description><![CDATA[]]></description>
+    </item>
+    <item>
+      <title>Telugu Version Post</title>
+      <link>https://www.123telugu.com/telugu/news/sample-telugu.html</link>
+      <description><![CDATA[<p>Telugu duplicate feed entry.</p>]]></description>
+    </item>
+  </channel>
+</rss>

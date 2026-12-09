@@ -1,0 +1,15 @@
+User-agent: Googlebot
+Allow: /mnews/
+Allow: /feed/
+
+User-agent: *
+Crawl-delay: 10
+Allow: /feed/
+Allow: /telugu/feed/
+Allow: /*?amp*
+Allow: /*/amp/
+Disallow: /wp-admin/
+Disallow: /?s=
+
+Sitemap: https://www.123telugu.com/sitemap.xml
+Sitemap: https://www.123telugu.com/sitemap-news.xml

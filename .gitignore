@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Next.js & build outputs
+.next/
+out/
+dist/
+build/
+tsconfig.tsbuildinfo
+
+# Environment variables (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Vercel & Turborepo
+.vercel/
+.turbo/
+
+# Test & coverage outputs
+coverage/
+.nyc_output/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+*.swo
+
+# IDE / Editor
+.vscode/
+.idea/
