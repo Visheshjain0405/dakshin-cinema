@@ -21,6 +21,9 @@ const movieRoutes = require('./routes/movieRoutes');
 
 const app = express();
 
+// Trust first proxy (Render/reverse proxy) for accurate client IPs & rate limiting
+app.set('trust proxy', 1);
+
 // Security & Core Middleware
 app.use(helmet());
 app.use(
