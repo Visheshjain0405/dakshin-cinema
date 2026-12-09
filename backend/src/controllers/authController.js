@@ -42,6 +42,7 @@ exports.login = async (req, res, next) => {
     return sendSuccess(
       res,
       {
+        token,
         admin: {
           id: admin._id,
           name: admin.name,

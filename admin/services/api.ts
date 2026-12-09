@@ -17,6 +17,30 @@ import type {
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') || 'http://localhost:5050/api';
 
+const TOKEN_STORAGE_KEY = 'dc_admin_bearer_token';
+
+function getStoredToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setStoredToken(token: string | null) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (token) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   errors?: Array<{ field: string; message: string }>;
@@ -38,11 +62,13 @@ async function request<T>(
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
   const url = `${API_BASE_URL}${path}`;
+  const token = getStoredToken();
   const res = await fetch(url, {
     ...options,
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {})
     }
   });
@@ -69,15 +95,22 @@ async function request<T>(
 // Auth
 // ---------------------------------------------------------------------------
 export async function loginAdmin(email: string, password: string): Promise<AdminUser> {
-  const res = await request<{ admin: AdminUser }>('/auth/login', {
+  const res = await request<{ admin: AdminUser; token?: string }>('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password })
   });
+  if (res.data.token) {
+    setStoredToken(res.data.token);
+  }
   return res.data.admin;
 }
 
 export async function logoutAdmin(): Promise<void> {
-  await request<null>('/auth/logout', { method: 'POST' });
+  try {
+    await request<null>('/auth/logout', { method: 'POST' });
+  } finally {
+    setStoredToken(null);
+  }
 }
 
 export async function fetchCurrentAdmin(): Promise<AdminUser> {
