@@ -118,13 +118,13 @@ export default async function MoviesPage({ searchParams }: MoviesPageProps) {
                 defaultValue={q}
                 placeholder="Search title or production..."
                 aria-label="Search movies"
-                className="h-10 min-w-[200px] flex-1 max-w-xs border border-border-strong bg-surface px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
+                className="h-10 w-full sm:w-auto sm:min-w-[200px] sm:flex-1 sm:max-w-xs border border-border-strong bg-surface px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
               />
               <select
                 name="language"
                 defaultValue={language}
                 aria-label="Filter by language"
-                className="h-10 border border-border-strong bg-surface px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
+                className="h-10 min-w-0 flex-1 sm:flex-none border border-border-strong bg-surface px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
               >
                 <option value="">All Languages</option>
                 {LANGUAGES.map((lang) => (
@@ -137,7 +137,7 @@ export default async function MoviesPage({ searchParams }: MoviesPageProps) {
                 name="movieStatus"
                 defaultValue={movieStatus}
                 aria-label="Filter by release status"
-                className="h-10 border border-border-strong bg-surface px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
+                className="h-10 min-w-0 flex-1 sm:flex-none border border-border-strong bg-surface px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
               >
                 <option value="">All Statuses</option>
                 {STATUSES.map((s) => (

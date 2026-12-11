@@ -155,9 +155,9 @@ export default async function MovieDetailPage({ params }: MovieDetailProps) {
               </div>
             )}
 
-            <div className="p-6 sm:p-8 grid grid-cols-1 gap-8 md:grid-cols-12">
+            <div className="p-4 sm:p-6 lg:p-8 grid grid-cols-1 gap-6 md:gap-8 md:grid-cols-12">
               <div className="md:col-span-4 lg:col-span-3">
-                <div className="relative aspect-[2/3] w-full overflow-hidden border border-border bg-muted">
+                <div className="relative mx-auto aspect-[2/3] w-full max-w-[200px] overflow-hidden border border-border bg-muted sm:max-w-[240px] md:max-w-none">
                   {movie.posterImage?.url ? (
                     <Image
                       src={movie.posterImage.url}
@@ -167,7 +167,7 @@ export default async function MovieDetailPage({ params }: MovieDetailProps) {
                       fetchPriority={
                         !movie.backdropImage?.url ? "high" : undefined
                       }
-                      sizes="(max-width: 768px) 100vw, 300px"
+                      sizes="(max-width: 768px) 240px, 300px"
                       className="object-cover"
                     />
                   ) : (

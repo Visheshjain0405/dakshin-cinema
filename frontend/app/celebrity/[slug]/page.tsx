@@ -133,10 +133,10 @@ export default async function CelebrityDetailPage({
           </nav>
 
           {/* Editorial Profile Header */}
-          <section className="border border-border bg-surface p-6 sm:p-8">
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+          <section className="border border-border bg-surface p-4 sm:p-6 lg:p-8">
+            <div className="grid grid-cols-1 gap-6 md:gap-8 md:grid-cols-12">
               <div className="md:col-span-4 lg:col-span-3">
-                <div className="relative aspect-[3/4] w-full overflow-hidden border border-border bg-muted">
+                <div className="relative mx-auto aspect-[3/4] w-full max-w-[220px] overflow-hidden border border-border bg-muted sm:max-w-[260px] md:max-w-none">
                   {celebrity.profileImage?.url ? (
                     <Image
                       src={celebrity.profileImage.url}
@@ -146,7 +146,7 @@ export default async function CelebrityDetailPage({
                       fill
                       priority
                       fetchPriority="high"
-                      sizes="(max-width: 768px) 100vw, 300px"
+                      sizes="(max-width: 768px) 260px, 300px"
                       className="object-cover"
                     />
                   ) : (

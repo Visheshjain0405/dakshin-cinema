@@ -42,7 +42,7 @@ export function FeaturedStory({ article }: FeaturedStoryProps) {
         )}
       </Link>
 
-      <div className="p-6 sm:p-8">
+      <div className="p-4 sm:p-6 lg:p-8">
         <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.16em]">
           <Link
             href={`/category/${article.categorySlug}`}

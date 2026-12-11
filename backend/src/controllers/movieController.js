@@ -3,6 +3,7 @@ const Movie = require('../models/Movie');
 const Celebrity = require('../models/Celebrity');
 const slugify = require('../utils/slugify');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
+const { triggerFrontendRevalidation } = require('../services/seoSyncService');
 
 function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -196,6 +197,9 @@ exports.createMovie = async (req, res, next) => {
       .populate('crew.celebrity', 'displayName fullName slug profileImage professions')
       .lean();
 
+    if (populated.publishStatus === 'published') {
+      void triggerFrontendRevalidation({ type: 'movie', slug: populated.slug });
+    }
     return sendSuccess(res, sanitizePopulatedCredits(populated), 'Movie created', 201);
   } catch (err) {
     next(err);
@@ -255,6 +259,13 @@ exports.updateMovie = async (req, res, next) => {
       .populate('crew.celebrity', 'displayName fullName slug profileImage professions')
       .lean();
 
+    if (existing.publishStatus === 'published' || updated.publishStatus === 'published') {
+      void triggerFrontendRevalidation({
+        type: 'movie',
+        slug: updated.slug,
+        oldSlug: existing.slug !== updated.slug ? existing.slug : undefined
+      });
+    }
     return sendSuccess(res, sanitizePopulatedCredits(updated), 'Movie updated');
   } catch (err) {
     next(err);
@@ -273,6 +284,9 @@ exports.deleteMovie = async (req, res, next) => {
       return sendError(res, 'Movie not found', 404);
     }
 
+    if (deleted.publishStatus === 'published') {
+      void triggerFrontendRevalidation({ type: 'movie', slug: deleted.slug });
+    }
     return sendSuccess(res, { id: deleted._id }, 'Movie deleted');
   } catch (err) {
     next(err);

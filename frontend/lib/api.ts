@@ -290,7 +290,9 @@ export async function fetchPublishedNewsPaginated(params?: {
         q: normalizedQ || undefined,
       },
       signal: params?.signal,
-      next: normalizedQ ? { revalidate: 0 } : { revalidate: 60 },
+      next: normalizedQ
+        ? { revalidate: 0 }
+        : { revalidate: 60, tags: ["public-news"] },
     }
   );
 
@@ -487,7 +489,10 @@ export const fetchPublishedArticleBySlug = cache(async (
     const response = await apiFetch<BackendNewsArticle>(
       `${publicApiEndpoints.publicNews}/${encodeURIComponent(normalizedSlug)}`,
       {
-        next: { revalidate: 60 },
+        next: {
+          revalidate: 60,
+          tags: ["public-news", `news:${normalizedSlug}`],
+        },
       }
     );
 
@@ -508,7 +513,7 @@ export const fetchPublicCategories = cache(async (): Promise<CategorySummary[]> 
   const response = await apiFetch<CategorySummary[]>(
     publicApiEndpoints.publicCategories,
     {
-      next: { revalidate: 300 },
+      next: { revalidate: 300, tags: ["public-categories"] },
     }
   );
 
@@ -931,7 +936,7 @@ export async function fetchPublicCelebritiesPaginated(params?: {
         q: q || undefined,
         profession: params?.profession || undefined,
       },
-      next: q ? { revalidate: 0 } : { revalidate: 60 },
+      next: q ? { revalidate: 0 } : { revalidate: 60, tags: ["public-celebrities"] },
     }
   );
 
@@ -957,7 +962,12 @@ export const fetchPublicCelebrityBySlug = cache(
     try {
       const response = await apiFetch<BackendCelebrityPayload>(
         `${publicApiEndpoints.publicCelebrities}/${encodeURIComponent(normalizedSlug)}`,
-        { next: { revalidate: 60 } }
+        {
+          next: {
+            revalidate: 60,
+            tags: ["public-celebrities", `celebrity:${normalizedSlug}`],
+          },
+        }
       );
       if (!response.data) return null;
       return normalizePublicCelebrity(response.data);
@@ -993,7 +1003,7 @@ export async function fetchPublicMoviesPaginated(params?: {
         language: params?.language || undefined,
         genre: params?.genre || undefined,
       },
-      next: q ? { revalidate: 0 } : { revalidate: 60 },
+      next: q ? { revalidate: 0 } : { revalidate: 60, tags: ["public-movies"] },
     }
   );
 
@@ -1019,7 +1029,12 @@ export const fetchPublicMovieBySlug = cache(
     try {
       const response = await apiFetch<BackendMoviePayload>(
         `${publicApiEndpoints.publicMovies}/${encodeURIComponent(normalizedSlug)}`,
-        { next: { revalidate: 60 } }
+        {
+          next: {
+            revalidate: 60,
+            tags: ["public-movies", `movie:${normalizedSlug}`],
+          },
+        }
       );
       if (!response.data) return null;
       return normalizePublicMovie(response.data);

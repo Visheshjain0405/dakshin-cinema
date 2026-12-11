@@ -124,7 +124,7 @@ export default async function HomePage() {
                   actionLabel="View All"
                   actionHref="/category/all"
                 />
-                <div className="mt-6 grid grid-cols-1 gap-x-8 border border-border bg-surface px-6 py-2 md:grid-cols-2">
+                <div className="mt-6 grid grid-cols-1 gap-x-8 border border-border bg-surface px-4 py-2 sm:px-6 md:grid-cols-2">
                   {latestUpdates.map((article) => (
                     <CompactNewsCard key={`update-${article.id}`} article={article} />
                   ))}

@@ -14,7 +14,9 @@ const env = {
   scraperTargetUrl: process.env.SCRAPER_TARGET_URL || '',
   scraperRateLimitMs: parseInt(process.env.SCRAPER_RATE_LIMIT_MS || '1500', 10),
   groqApiKey: process.env.GROQ_API_KEY || '',
-  groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-20b'
+  groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
+  frontendUrl: (process.env.FRONTEND_URL || '').trim().replace(/\/+$/, ''),
+  revalidationSecret: (process.env.REVALIDATION_SECRET || '').trim()
 };
 
 function validateEnv() {

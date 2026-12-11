@@ -3,6 +3,7 @@ const Celebrity = require('../models/Celebrity');
 const Movie = require('../models/Movie');
 const slugify = require('../utils/slugify');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
+const { triggerFrontendRevalidation } = require('../services/seoSyncService');
 
 function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -134,6 +135,9 @@ exports.createCelebrity = async (req, res, next) => {
       createdBy: req.admin?._id || null
     });
 
+    if (celebrity.publishStatus === 'published') {
+      void triggerFrontendRevalidation({ type: 'celebrity', slug: celebrity.slug });
+    }
     return sendSuccess(res, celebrity, 'Celebrity created', 201);
   } catch (err) {
     next(err);
@@ -180,6 +184,13 @@ exports.updateCelebrity = async (req, res, next) => {
       runValidators: true
     }).lean();
 
+    if (existing.publishStatus === 'published' || updated.publishStatus === 'published') {
+      void triggerFrontendRevalidation({
+        type: 'celebrity',
+        slug: updated.slug,
+        oldSlug: existing.slug !== updated.slug ? existing.slug : undefined
+      });
+    }
     return sendSuccess(res, updated, 'Celebrity updated');
   } catch (err) {
     next(err);
@@ -211,6 +222,9 @@ exports.deleteCelebrity = async (req, res, next) => {
       }
     );
 
+    if (deleted.publishStatus === 'published') {
+      void triggerFrontendRevalidation({ type: 'celebrity', slug: deleted.slug });
+    }
     return sendSuccess(res, { id: deleted._id }, 'Celebrity deleted');
   } catch (err) {
     next(err);

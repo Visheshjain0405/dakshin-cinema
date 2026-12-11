@@ -195,6 +195,7 @@ export interface PublicFilmographyItem {
 
 export interface PublicCelebrity {
   id: string;
+  publishStatus?: string;
   fullName: string;
   displayName: string;
   slug: string;
@@ -250,6 +251,7 @@ export interface PublicCrewMember {
 
 export interface PublicMovie {
   id: string;
+  publishStatus?: string;
   title: string;
   slug: string;
   posterImage: { url: string; alt: string } | null;

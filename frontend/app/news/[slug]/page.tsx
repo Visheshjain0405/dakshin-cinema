@@ -153,12 +153,12 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                   {article.categoryName}
                 </Link>
 
-                <h1 className="mt-3 font-editorial text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-[2.625rem]">
+                <h1 className="mt-3 font-editorial text-[1.75rem] font-bold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-[2.625rem]">
                   {article.title}
                 </h1>
 
                 {article.excerpt && (
-                  <p className="mt-4 text-lg leading-relaxed text-secondary">
+                  <p className="mt-4 text-base leading-relaxed text-secondary sm:text-lg">
                     {article.excerpt}
                   </p>
                 )}

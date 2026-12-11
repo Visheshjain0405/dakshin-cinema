@@ -59,6 +59,70 @@ export async function fetchAllPublishedArticlesForSitemap(
   return collected.slice(0, maxUrls);
 }
 
+export async function fetchAllPublishedMoviesForSitemap(
+  maxUrls = MAX_SITEMAP_URLS
+): Promise<PublicMovie[]> {
+  const collected: PublicMovie[] = [];
+  let page = 1;
+  const limit = 50;
+
+  try {
+    while (collected.length < maxUrls) {
+      const { movies, meta } = await fetchPublicMoviesPaginated({
+        page,
+        limit,
+      });
+
+      if (!movies.length) {
+        break;
+      }
+
+      collected.push(...movies);
+
+      if (page >= meta.totalPages || meta.totalPages === 0) {
+        break;
+      }
+      page += 1;
+    }
+  } catch {
+    return collected;
+  }
+
+  return collected.slice(0, maxUrls);
+}
+
+export async function fetchAllPublishedCelebritiesForSitemap(
+  maxUrls = MAX_SITEMAP_URLS
+): Promise<PublicCelebrity[]> {
+  const collected: PublicCelebrity[] = [];
+  let page = 1;
+  const limit = 50;
+
+  try {
+    while (collected.length < maxUrls) {
+      const { celebrities, meta } = await fetchPublicCelebritiesPaginated({
+        page,
+        limit,
+      });
+
+      if (!celebrities.length) {
+        break;
+      }
+
+      collected.push(...celebrities);
+
+      if (page >= meta.totalPages || meta.totalPages === 0) {
+        break;
+      }
+      page += 1;
+    }
+  } catch {
+    return collected;
+  }
+
+  return collected.slice(0, maxUrls);
+}
+
 export function buildMainSitemapEntries(
   articles: NewsArticle[],
   categories: CategorySummary[],
@@ -142,12 +206,17 @@ export function buildMainSitemapEntries(
   for (const movie of movies) {
     if (uniqueEntries.length >= MAX_SITEMAP_URLS) break;
     if (!movie.slug) continue;
+    if (movie.publishStatus && movie.publishStatus !== "published") continue;
     const url = `${baseUrl}/movie/${movie.slug}`;
     if (seenUrls.has(url)) continue;
     seenUrls.add(url);
+    const movieModDate = movie.updatedAt ? new Date(movie.updatedAt) : null;
     uniqueEntries.push({
       url,
-      lastModified: movie.updatedAt ? new Date(movie.updatedAt) : undefined,
+      lastModified:
+        movieModDate && !Number.isNaN(movieModDate.getTime())
+          ? movieModDate
+          : undefined,
       changeFrequency: "weekly",
       priority: 0.7,
     });
@@ -156,12 +225,17 @@ export function buildMainSitemapEntries(
   for (const celeb of celebrities) {
     if (uniqueEntries.length >= MAX_SITEMAP_URLS) break;
     if (!celeb.slug) continue;
+    if (celeb.publishStatus && celeb.publishStatus !== "published") continue;
     const url = `${baseUrl}/celebrity/${celeb.slug}`;
     if (seenUrls.has(url)) continue;
     seenUrls.add(url);
+    const celebModDate = celeb.updatedAt ? new Date(celeb.updatedAt) : null;
     uniqueEntries.push({
       url,
-      lastModified: celeb.updatedAt ? new Date(celeb.updatedAt) : undefined,
+      lastModified:
+        celebModDate && !Number.isNaN(celebModDate.getTime())
+          ? celebModDate
+          : undefined,
       changeFrequency: "weekly",
       priority: 0.6,
     });
@@ -232,6 +306,59 @@ export function buildNewsSitemapXml(
     .join("\n");
 }
 
+export function buildRssFeedXml(articles: NewsArticle[]): string {
+  const baseUrl = getSiteUrl();
+  const eligible = articles
+    .filter(
+      (article) =>
+        article.status === "published" &&
+        Boolean(article.slug) &&
+        Boolean(article.publishedAt) &&
+        !Number.isNaN(new Date(article.publishedAt).getTime())
+    )
+    .slice(0, 50);
+
+  const itemsXml = eligible
+    .map((article) => {
+      const link = escapeXml(`${baseUrl}/news/${article.slug}`);
+      const title = escapeXml(article.title);
+      const description = escapeXml(
+        article.seo?.metaDescription?.trim() || article.excerpt || article.title
+      );
+      const pubDate = escapeXml(new Date(article.publishedAt).toUTCString());
+      const category = article.categoryName
+        ? `\n      <category>${escapeXml(article.categoryName)}</category>`
+        : "";
+
+      return [
+        "    <item>",
+        `      <title>${title}</title>`,
+        `      <link>${link}</link>`,
+        `      <guid isPermaLink="true">${link}</guid>`,
+        `      <pubDate>${pubDate}</pubDate>`,
+        `      <description>${description}</description>${category}`,
+        "    </item>",
+      ].join("\n");
+    })
+    .join("\n");
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    "  <channel>",
+    `    <title>${escapeXml(siteConfig.name)}</title>`,
+    `    <link>${escapeXml(baseUrl)}</link>`,
+    `    <description>${escapeXml(siteConfig.description)}</description>`,
+    `    <language>${escapeXml(siteConfig.language)}</language>`,
+    `    <atom:link href="${escapeXml(`${baseUrl}/feed.xml`)}" rel="self" type="application/rss+xml" />`,
+    itemsXml,
+    "  </channel>",
+    "</rss>",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 export function buildRobotsConfig(): MetadataRoute.Robots {
   const baseUrl = getSiteUrl();
 
@@ -240,7 +367,7 @@ export function buildRobotsConfig(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/search"],
+        disallow: ["/api/"],
       },
     ],
     sitemap: [`${baseUrl}/sitemap.xml`, `${baseUrl}/news-sitemap.xml`],
@@ -248,21 +375,19 @@ export function buildRobotsConfig(): MetadataRoute.Robots {
 }
 
 export async function getSitemapData() {
-  const [articles, categories, moviesRes, celebsRes] = await Promise.all([
+  const [articles, categories, movies, celebrities] = await Promise.all([
     fetchAllPublishedArticlesForSitemap(),
     fetchPublicCategories().catch(() => [] as CategorySummary[]),
-    fetchPublicMoviesPaginated({ page: 1, limit: 50 }).catch(() => ({
-      movies: [] as PublicMovie[],
-    })),
-    fetchPublicCelebritiesPaginated({ page: 1, limit: 50 }).catch(() => ({
-      celebrities: [] as PublicCelebrity[],
-    })),
+    fetchAllPublishedMoviesForSitemap().catch(() => [] as PublicMovie[]),
+    fetchAllPublishedCelebritiesForSitemap().catch(
+      () => [] as PublicCelebrity[]
+    ),
   ]);
 
   return {
     articles,
     categories,
-    movies: moviesRes.movies,
-    celebrities: celebsRes.celebrities,
+    movies,
+    celebrities,
   };
 }

@@ -20,7 +20,7 @@ export function HeroSection({
 
         <aside
           aria-label="Top supporting stories"
-          className="flex flex-col border border-border bg-surface p-6 lg:col-span-4"
+          className="flex flex-col border border-border bg-surface p-4 sm:p-6 lg:col-span-4"
         >
           <div className="mb-4 border-b-2 border-foreground pb-2.5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">

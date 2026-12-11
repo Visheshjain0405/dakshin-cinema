@@ -37,15 +37,19 @@
   --color-border: var(--border-subtle);
   --color-border-strong: var(--border-strong);
 
-  --font-serif: var(--font-playfair), Georgia, "Times New Roman", serif;
+  /* Headings use the same clean sans-serif as body text */
+  --font-serif: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+    Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 html {
   background-color: var(--bg-page);
   color: var(--text-primary);
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -60,6 +64,62 @@ body {
 /* Editorial typography helpers */
 .font-editorial {
   font-family: var(--font-serif);
+}
+
+/* Media never overflows the viewport */
+img,
+video,
+iframe {
+  max-width: 100%;
+}
+
+/* Embedded videos/tweets inside articles stay inside the column */
+.article-prose iframe,
+.article-prose video {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+.article-prose pre {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* Long headlines / URLs never force horizontal scroll */
+h1,
+h2,
+h3 {
+  overflow-wrap: break-word;
+}
+
+/* Prevent iOS Safari auto-zoom when focusing form fields (needs >= 16px) */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .article-prose {
+    font-size: 1rem;
+    line-height: 1.75;
+  }
+
+  .article-prose h2 {
+    font-size: 1.375rem;
+    margin-top: 2rem;
+  }
+
+  .article-prose h3 {
+    font-size: 1.1875rem;
+  }
+
+  .article-prose ul,
+  .article-prose ol {
+    padding-left: 1.25rem;
+  }
 }
 
 /* Accessible focus ring */
@@ -172,8 +232,8 @@ body {
   background-color: var(--bg-muted);
   padding: 1rem 1.25rem;
   font-family: var(--font-serif);
-  font-size: 1.125rem;
-  font-style: italic;
+  font-size: 1.0625rem;
+  font-style: normal;
   line-height: 1.65;
   color: var(--text-primary);
 }

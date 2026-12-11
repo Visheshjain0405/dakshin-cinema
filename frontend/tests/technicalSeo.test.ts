@@ -10,11 +10,24 @@ import {
   buildMainSitemapEntries,
   buildNewsSitemapXml,
   buildRobotsConfig,
+  buildRssFeedXml,
   escapeXml,
   fetchAllPublishedArticlesForSitemap,
+  fetchAllPublishedCelebritiesForSitemap,
+  fetchAllPublishedMoviesForSitemap,
   filterRecentNewsArticles,
 } from "../lib/sitemap";
-import type { CategorySummary, NewsArticle } from "../types";
+import {
+  collectRevalidationTargets,
+  parseRevalidationPayload,
+  verifyRevalidationSecret,
+} from "../lib/revalidate";
+import type {
+  CategorySummary,
+  NewsArticle,
+  PublicCelebrity,
+  PublicMovie,
+} from "../types";
 
 function makeArticle(overrides: Partial<NewsArticle> = {}): NewsArticle {
   return {
@@ -127,11 +140,11 @@ test("filterRecentNewsArticles and buildNewsSitemapXml enforce 48-hour window an
   );
 });
 
-test("buildRobotsConfig allows crawling, disallows /api/ and /search, and lists sitemaps", () => {
+test("buildRobotsConfig allows crawling, disallows /api/ without blocking /search, and lists sitemaps", () => {
   const robots = buildRobotsConfig();
   const rules = Array.isArray(robots.rules) ? robots.rules[0] : robots.rules;
   assert.equal(rules.allow, "/");
-  assert.deepEqual(rules.disallow, ["/api/", "/search"]);
+  assert.deepEqual(rules.disallow, ["/api/"]);
   assert.deepEqual(robots.sitemap, [
     `${siteConfig.url}/sitemap.xml`,
     `${siteConfig.url}/news-sitemap.xml`,
@@ -179,4 +192,200 @@ test("structured data and indexing directives for homepage, article, category, a
 
   const searchMeta = buildSearchMetadata("prabhas", 1);
   assert.deepEqual(searchMeta.robots, { index: false, follow: true });
+});
+
+test("sitemap includes published movies and celebrities, excludes drafts, and updates lastmod", () => {
+  const publishedMovie: PublicMovie = {
+    id: "m1",
+    title: "Kalki 2898 AD",
+    slug: "kalki-2898-ad",
+    posterImage: { url: "https://cdn.example.com/kalki.jpg", alt: "Kalki" },
+    backdropImage: { url: "", alt: "" },
+    shortDescription: "Sci-fi epic.",
+    fullSynopsis: "",
+    releaseDate: "2024-06-27T00:00:00.000Z",
+    language: "Telugu",
+    genres: ["Sci-Fi"],
+    runtimeMinutes: 180,
+    certification: "UA",
+    productionHouse: "Vyjayanthi Movies",
+    budget: "",
+    boxOfficeCollection: "",
+    movieStatus: "Released",
+    publishStatus: "published",
+    cast: [],
+    crew: [],
+    trailerUrl: "",
+    officialWebsite: "",
+    gallery: [],
+    isFeatured: false,
+    updatedAt: "2026-12-10T10:00:00.000Z",
+    relatedNews: [],
+    relatedMovies: [],
+  };
+  const draftMovie: PublicMovie = {
+    ...publishedMovie,
+    id: "m2",
+    slug: "draft-movie",
+    publishStatus: "draft",
+  };
+  const publishedCeleb: PublicCelebrity = {
+    id: "c1",
+    fullName: "Prabhas Raju",
+    displayName: "Prabhas",
+    slug: "prabhas",
+    profileImage: { url: "https://cdn.example.com/prabhas.jpg", alt: "Prabhas" },
+    professions: ["Actor"],
+    shortBiography: "Indian actor.",
+    dateOfBirth: null,
+    birthplace: "Hyderabad",
+    height: "",
+    nationality: "Indian",
+    debutMovie: "",
+    debutYear: null,
+    socialLinks: {},
+    gallery: [],
+    isFeatured: false,
+    publishStatus: "published",
+    updatedAt: "2026-12-10T11:00:00.000Z",
+    filmography: [],
+    relatedNews: [],
+  };
+  const draftCeleb: PublicCelebrity = {
+    ...publishedCeleb,
+    id: "c2",
+    slug: "draft-celeb",
+    publishStatus: "draft",
+  };
+
+  const editedArticle = makeArticle({
+    slug: "edited-story",
+    updatedAt: "2026-12-11T12:30:00.000Z",
+  });
+
+  const entries = buildMainSitemapEntries(
+    [editedArticle],
+    [],
+    [publishedMovie, draftMovie],
+    [publishedCeleb, draftCeleb]
+  );
+  const urls = entries.map((e) => e.url);
+
+  assert.ok(urls.includes(`${siteConfig.url}/movie/kalki-2898-ad`));
+  assert.ok(!urls.includes(`${siteConfig.url}/movie/draft-movie`));
+  assert.ok(urls.includes(`${siteConfig.url}/celebrity/prabhas`));
+  assert.ok(!urls.includes(`${siteConfig.url}/celebrity/draft-celeb`));
+
+  const editedEntry = entries.find(
+    (e) => e.url === `${siteConfig.url}/news/edited-story`
+  );
+  assert.equal(
+    (editedEntry?.lastModified as Date).toISOString(),
+    "2026-12-11T12:30:00.000Z"
+  );
+});
+
+test("buildRssFeedXml generates valid RSS 2.0 with only published articles and escaped XML", () => {
+  const pub = makeArticle({
+    title: 'Kalki & "Salaar" <Box Office>',
+    slug: "kalki-salaar-box-office",
+    publishedAt: "2026-12-10T09:00:00.000Z",
+  });
+  const draft = makeArticle({
+    id: "a2",
+    slug: "unpublished-draft",
+    status: "draft" as unknown as "published",
+  });
+
+  const rss = buildRssFeedXml([pub, draft]);
+  assert.ok(rss.includes('<rss version="2.0"'));
+  assert.ok(rss.includes(`${siteConfig.url}/news/kalki-salaar-box-office`));
+  assert.ok(
+    rss.includes(`<guid isPermaLink="true">${siteConfig.url}/news/kalki-salaar-box-office</guid>`)
+  );
+  assert.ok(rss.includes(escapeXml('Kalki & "Salaar" <Box Office>')));
+  assert.ok(!rss.includes("unpublished-draft"));
+});
+
+test("sitemap pagination helpers handle empty DB and multi-page movie/celebrity responses", async () => {
+  const originalFetch = global.fetch;
+
+  global.fetch = async (input) => {
+    const url = String(input);
+    const page = Number(new URL(url).searchParams.get("page") || "1");
+    if (url.includes("/public/movies")) {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          message: "ok",
+          data: [
+            {
+              _id: `m${page}`,
+              title: `Movie ${page}`,
+              slug: `movie-${page}`,
+              publishStatus: "published",
+            },
+          ],
+          meta: { page, limit: 50, total: 2, totalPages: 2 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: "ok",
+        data: [],
+        meta: { page: 1, limit: 50, total: 0, totalPages: 0 },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+  };
+
+  try {
+    const movies = await fetchAllPublishedMoviesForSitemap();
+    assert.equal(movies.length, 2);
+    assert.deepEqual(
+      movies.map((m) => m.slug),
+      ["movie-1", "movie-2"]
+    );
+
+    const celebs = await fetchAllPublishedCelebritiesForSitemap();
+    assert.equal(celebs.length, 0);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("revalidation helpers verify secrets, parse payloads, and collect affected paths/tags", () => {
+  assert.equal(verifyRevalidationSecret("secret-123", "secret-123"), true);
+  assert.equal(verifyRevalidationSecret("wrong", "secret-123"), false);
+  assert.equal(verifyRevalidationSecret("", "secret-123"), false);
+
+  assert.equal(parseRevalidationPayload({ type: "invalid" }), null);
+
+  const parsed = parseRevalidationPayload({
+    type: "news",
+    slug: "new-slug",
+    oldSlug: "old-slug",
+    categorySlug: "telugu",
+    oldCategorySlug: "tollywood",
+    relatedMovieSlugs: ["kalki-2898-ad"],
+    relatedCelebritySlugs: ["prabhas"],
+  });
+  assert.ok(parsed);
+
+  const targets = collectRevalidationTargets(parsed);
+  assert.ok(targets.paths.includes("/"));
+  assert.ok(targets.paths.includes("/sitemap.xml"));
+  assert.ok(targets.paths.includes("/news-sitemap.xml"));
+  assert.ok(targets.paths.includes("/feed.xml"));
+  assert.ok(targets.paths.includes("/news/new-slug"));
+  assert.ok(targets.paths.includes("/news/old-slug"));
+  assert.ok(targets.paths.includes("/category/telugu"));
+  assert.ok(targets.paths.includes("/category/tollywood"));
+  assert.ok(targets.paths.includes("/movie/kalki-2898-ad"));
+  assert.ok(targets.paths.includes("/celebrity/prabhas"));
+  assert.ok(targets.tags.includes("public-news"));
+  assert.ok(targets.tags.includes("news:new-slug"));
 });

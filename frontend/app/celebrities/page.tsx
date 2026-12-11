@@ -111,13 +111,13 @@ export default async function CelebritiesPage({
                 defaultValue={q}
                 placeholder="Search by name or birthplace..."
                 aria-label="Search celebrities"
-                className="h-10 min-w-[220px] flex-1 max-w-sm border border-border-strong bg-surface px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
+                className="h-10 w-full sm:w-auto sm:min-w-[220px] sm:flex-1 sm:max-w-sm border border-border-strong bg-surface px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
               />
               <select
                 name="profession"
                 defaultValue={profession}
                 aria-label="Filter by profession"
-                className="h-10 border border-border-strong bg-surface px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
+                className="h-10 min-w-0 flex-1 sm:flex-none border border-border-strong bg-surface px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
               >
                 <option value="">All Professions</option>
                 {PROFESSIONS.map((prof) => (

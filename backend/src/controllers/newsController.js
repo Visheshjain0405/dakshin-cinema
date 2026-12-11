@@ -10,6 +10,10 @@ const {
 } = require('../services/groqNewsService');
 const { sanitizeArticleHtml, countWordsInHtml } = require('../utils/htmlSanitizer');
 const { validateArticleSeo } = require('../services/seoValidationService');
+const {
+  triggerFrontendRevalidation,
+  buildNewsRevalidationPayload
+} = require('../services/seoSyncService');
 const slugify = require('../utils/slugify');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
 
@@ -313,6 +317,16 @@ exports.createNews = async (req, res, next) => {
     }
 
     const populated = await article.populate(NEWS_POPULATE);
+    if (populated.status === 'published') {
+      void triggerFrontendRevalidation(
+        buildNewsRevalidationPayload({
+          slug: populated.slug,
+          categorySlug: populated.category?.slug,
+          relatedMovies: populated.relatedMovies,
+          relatedCelebrities: populated.relatedCelebrities
+        })
+      );
+    }
     return sendSuccess(res, populated, 'News article created', 201);
   } catch (err) {
     next(err);
@@ -387,10 +401,31 @@ exports.updateNews = async (req, res, next) => {
       }
     }
 
+    const wasPublished = article.status === 'published';
+    const oldSlug = article.slug;
+    const oldCategoryId = article.category ? String(article.category) : null;
+
     Object.assign(article, updates);
     await article.save();
 
     const populated = await article.populate(NEWS_POPULATE);
+    if (wasPublished || populated.status === 'published') {
+      let oldCategorySlug;
+      if (oldCategoryId && oldCategoryId !== String(populated.category?._id || '')) {
+        const oldCat = await Category.findById(oldCategoryId).select('slug').lean();
+        oldCategorySlug = oldCat?.slug;
+      }
+      void triggerFrontendRevalidation(
+        buildNewsRevalidationPayload({
+          slug: populated.slug,
+          oldSlug,
+          categorySlug: populated.category?.slug,
+          oldCategorySlug,
+          relatedMovies: populated.relatedMovies,
+          relatedCelebrities: populated.relatedCelebrities
+        })
+      );
+    }
     return sendSuccess(res, populated, 'News article updated');
   } catch (err) {
     next(err);
@@ -415,7 +450,15 @@ exports.updateNewsStatus = async (req, res, next) => {
     article.publishedAt = status === 'published' ? article.publishedAt || new Date() : null;
     await article.save();
 
-    const populated = await article.populate('category', 'name slug');
+    const populated = await article.populate(NEWS_POPULATE);
+    void triggerFrontendRevalidation(
+      buildNewsRevalidationPayload({
+        slug: populated.slug,
+        categorySlug: populated.category?.slug,
+        relatedMovies: populated.relatedMovies,
+        relatedCelebrities: populated.relatedCelebrities
+      })
+    );
     return sendSuccess(
       res,
       populated,
@@ -443,6 +486,15 @@ exports.trashNews = async (req, res, next) => {
       return sendError(res, 'News article not found', 404);
     }
 
+    if (article.status === 'published') {
+      void triggerFrontendRevalidation(
+        buildNewsRevalidationPayload({
+          slug: article.slug,
+          categorySlug: article.category?.slug
+        })
+      );
+    }
+
     return sendSuccess(res, article, 'News article moved to trash');
   } catch (err) {
     next(err);
@@ -464,6 +516,15 @@ exports.restoreNews = async (req, res, next) => {
 
     if (!article) {
       return sendError(res, 'News article not found', 404);
+    }
+
+    if (article.status === 'published') {
+      void triggerFrontendRevalidation(
+        buildNewsRevalidationPayload({
+          slug: article.slug,
+          categorySlug: article.category?.slug
+        })
+      );
     }
 
     return sendSuccess(res, article, 'News article restored');
@@ -524,6 +585,7 @@ exports.regenerateWithAI = async (req, res, next) => {
       generatedAt: aiResult.aiMetadata.generatedAt,
       sourceScraperRecordId: scrapedRecord?._id || article.aiGeneration?.sourceScraperRecordId || null
     };
+    const wasPublished = article.status === 'published';
     // Never auto-publish on regeneration
     if (article.status !== 'draft') {
       article.status = 'draft';
@@ -532,6 +594,14 @@ exports.regenerateWithAI = async (req, res, next) => {
 
     await article.save();
     const populated = await article.populate('category', 'name slug');
+    if (wasPublished) {
+      void triggerFrontendRevalidation(
+        buildNewsRevalidationPayload({
+          slug: populated.slug,
+          categorySlug: populated.category?.slug
+        })
+      );
+    }
     return sendSuccess(res, populated, 'Draft regenerated with Groq AI');
   } catch (err) {
     next(err);
@@ -553,6 +623,7 @@ exports.regenerateSeo = async (req, res, next) => {
     const seoResult = await generateSeoMetadataOnly(article);
     const uniqueSlug = await generateUniqueSlug(seoResult.slug, article._id);
 
+    const oldSlug = article.slug;
     article.slug = uniqueSlug;
     article.tags = seoResult.tags;
     article.seo = {
@@ -569,7 +640,18 @@ exports.regenerateSeo = async (req, res, next) => {
     }
 
     await article.save();
-    const populated = await article.populate('category', 'name slug');
+    const populated = await article.populate(NEWS_POPULATE);
+    if (populated.status === 'published') {
+      void triggerFrontendRevalidation(
+        buildNewsRevalidationPayload({
+          slug: populated.slug,
+          oldSlug,
+          categorySlug: populated.category?.slug,
+          relatedMovies: populated.relatedMovies,
+          relatedCelebrities: populated.relatedCelebrities
+        })
+      );
+    }
     return sendSuccess(res, populated, 'SEO metadata regenerated (article content preserved)');
   } catch (err) {
     next(err);
@@ -592,9 +674,18 @@ exports.deleteNews = async (req, res, next) => {
       return sendError(res, 'Invalid article ID', 400);
     }
 
-    const deleted = await News.findByIdAndDelete(id);
+    const deleted = await News.findByIdAndDelete(id).populate('category', 'slug');
     if (!deleted) {
       return sendError(res, 'News article not found', 404);
+    }
+
+    if (deleted.status === 'published') {
+      void triggerFrontendRevalidation(
+        buildNewsRevalidationPayload({
+          slug: deleted.slug,
+          categorySlug: deleted.category?.slug
+        })
+      );
     }
 
     return sendSuccess(res, { id: deleted._id }, 'News article deleted');

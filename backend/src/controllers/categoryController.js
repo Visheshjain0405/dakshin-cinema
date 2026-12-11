@@ -3,6 +3,7 @@ const Category = require('../models/Category');
 const News = require('../models/News');
 const slugify = require('../utils/slugify');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
+const { triggerFrontendRevalidation } = require('../services/seoSyncService');
 
 exports.listCategories = async (req, res, next) => {
   try {
@@ -39,6 +40,7 @@ exports.createCategory = async (req, res, next) => {
       isActive: isActive !== undefined ? isActive : true
     });
 
+    void triggerFrontendRevalidation({ type: 'category', slug: category.slug });
     return sendSuccess(res, category, 'Category created', 201);
   } catch (err) {
     next(err);
@@ -59,6 +61,7 @@ exports.updateCategory = async (req, res, next) => {
       updates.slug = slugify(updates.name);
     }
 
+    const existing = await Category.findById(id).select('slug').lean();
     const category = await Category.findByIdAndUpdate(id, updates, {
       new: true,
       runValidators: true
@@ -68,6 +71,11 @@ exports.updateCategory = async (req, res, next) => {
       return sendError(res, 'Category not found', 404);
     }
 
+    void triggerFrontendRevalidation({
+      type: 'category',
+      slug: category.slug,
+      oldSlug: existing?.slug && existing.slug !== category.slug ? existing.slug : undefined
+    });
     return sendSuccess(res, category, 'Category updated');
   } catch (err) {
     next(err);
@@ -95,6 +103,7 @@ exports.deleteCategory = async (req, res, next) => {
       return sendError(res, 'Category not found', 404);
     }
 
+    void triggerFrontendRevalidation({ type: 'category', slug: deleted.slug });
     return sendSuccess(res, { id: deleted._id }, 'Category deleted');
   } catch (err) {
     next(err);
