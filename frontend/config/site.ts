@@ -11,7 +11,14 @@ export function normalizeSiteUrl(rawUrl?: string): string {
 }
 
 export function getSiteUrl(): string {
-  return normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
+  const configured =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : undefined);
+  return normalizeSiteUrl(configured);
 }
 
 export function getContactEmail(): {
