@@ -24,11 +24,24 @@ const app = express();
 // Trust first proxy (Render/reverse proxy) for accurate client IPs & rate limiting
 app.set('trust proxy', 1);
 
+const allowedAdminOrigins = String(env.adminOrigin || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 // Security & Core Middleware
 app.use(helmet());
 app.use(
   cors({
-    origin: env.adminOrigin,
+    origin(origin, callback) {
+      // Allow server-to-server / non-browser requests with no Origin header
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, '');
+      if (allowedAdminOrigins.includes(normalized)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
     credentials: true
   })
 );
