@@ -525,3 +525,39 @@ export async function deleteMovie(id: string): Promise<void> {
     method: 'DELETE'
   });
 }
+
+// ---------------------------------------------------------------------------
+// Media Upload
+// ---------------------------------------------------------------------------
+export interface UploadedMedia {
+  id: string;
+  url: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+}
+
+export async function uploadImageFile(file: File): Promise<UploadedMedia> {
+  const maxBytes = 5 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    throw new ApiError('Image size must be 5 MB or less', 400);
+  }
+
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Failed to read selected image file'));
+    reader.readAsDataURL(file);
+  });
+
+  const res = await request<UploadedMedia>('/media/upload', {
+    method: 'POST',
+    body: JSON.stringify({
+      filename: file.name,
+      mimeType: file.type,
+      data: dataUrl
+    })
+  });
+
+  return res.data;
+}

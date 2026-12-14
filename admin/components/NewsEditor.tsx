@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Save,
@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   ExternalLink,
   Image as ImageIcon,
+  Upload,
   Search as SeoIcon,
   Loader2,
   Eye,
@@ -26,6 +27,7 @@ import {
   regenerateNewsSeo,
   regenerateNewsWithAI,
   updateNews,
+  uploadImageFile,
   validateNewsSeo
 } from '@/services/api';
 import { useToast } from '@/contexts/ToastContext';
@@ -163,6 +165,8 @@ export default function NewsEditor({
   const [relatedCelebrities, setRelatedCelebrities] = useState<RelatedCinemaItem[]>(() =>
     mapInitialRelatedCelebrities(initialArticle?.relatedCelebrities)
   );
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const imageFileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetchCategories()
@@ -270,6 +274,23 @@ export default function NewsEditor({
       showToast(err instanceof Error ? err.message : 'AI regeneration failed', 'error');
     } finally {
       setRegenerating(false);
+    }
+  };
+
+  const handleImageFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setUploadingImage(true);
+    try {
+      const uploaded = await uploadImageFile(file);
+      setImageUrl(uploaded.url);
+      showToast('Featured image uploaded', 'success');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to upload image', 'error');
+    } finally {
+      setUploadingImage(false);
     }
   };
 
@@ -685,9 +706,48 @@ export default function NewsEditor({
           />
 
           <div className={cardClass}>
-            <div className="flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-white">
-              <ImageIcon className="w-4 h-4 text-amber-600" />
-              <span>Featured Image</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-white">
+                <ImageIcon className="w-4 h-4 text-amber-600" />
+                <span>Featured Image</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <input
+                  ref={imageFileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                  onChange={handleImageFileSelect}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingImage}
+                  onClick={() => imageFileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-60 transition-colors cursor-pointer"
+                >
+                  {uploadingImage ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Uploading...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Upload Image</span>
+                    </>
+                  )}
+                </button>
+                {imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl('')}
+                    aria-label="Clear featured image"
+                    className="p-1 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-stone-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
             {imageUrl ? (

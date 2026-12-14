@@ -18,6 +18,7 @@ const scraperRoutes = require('./routes/scraperRoutes');
 const publicRoutes = require('./routes/publicRoutes');
 const celebrityRoutes = require('./routes/celebrityRoutes');
 const movieRoutes = require('./routes/movieRoutes');
+const mediaRoutes = require('./routes/mediaRoutes');
 
 const app = express();
 
@@ -46,6 +47,8 @@ app.use(
   })
 );
 app.use(cookieParser());
+// Mount media routes before the 2MB global JSON parser so 5MB image uploads use their own 8MB parser
+app.use('/api/media', mediaRoutes);
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
