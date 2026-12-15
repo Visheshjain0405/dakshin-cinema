@@ -535,9 +535,14 @@ export interface UploadedMedia {
   filename: string;
   mimeType: string;
   size: number;
+  folder?: string;
+  storage?: 'cloudinary' | 'mongodb';
 }
 
-export async function uploadImageFile(file: File): Promise<UploadedMedia> {
+export async function uploadImageFile(
+  file: File,
+  folder = 'news'
+): Promise<UploadedMedia> {
   const maxBytes = 5 * 1024 * 1024;
   if (file.size > maxBytes) {
     throw new ApiError('Image size must be 5 MB or less', 400);
@@ -555,7 +560,8 @@ export async function uploadImageFile(file: File): Promise<UploadedMedia> {
     body: JSON.stringify({
       filename: file.name,
       mimeType: file.type,
-      data: dataUrl
+      data: dataUrl,
+      folder
     })
   });
 

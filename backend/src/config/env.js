@@ -16,7 +16,11 @@ const env = {
   groqApiKey: process.env.GROQ_API_KEY || '',
   groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
   frontendUrl: (process.env.FRONTEND_URL || '').trim().replace(/\/+$/, ''),
-  revalidationSecret: (process.env.REVALIDATION_SECRET || '').trim()
+  revalidationSecret: (process.env.REVALIDATION_SECRET || '').trim(),
+  cloudinaryCloudName: (process.env.CLOUDINARY_CLOUD_NAME || '').trim(),
+  cloudinaryApiKey: (process.env.CLOUDINARY_API_KEY || '').trim(),
+  cloudinaryApiSecret: (process.env.CLOUDINARY_API_SECRET || '').trim(),
+  cloudinaryFolder: (process.env.CLOUDINARY_FOLDER || 'dakshin-cinema').trim()
 };
 
 function validateEnv() {

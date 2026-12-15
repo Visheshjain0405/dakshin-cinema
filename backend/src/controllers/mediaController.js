@@ -1,6 +1,10 @@
 const mongoose = require('mongoose');
 const Media = require('../models/Media');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
+const {
+  isCloudinaryConfigured,
+  uploadBufferToCloudinary
+} = require('../services/cloudinaryService');
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -45,7 +49,7 @@ function hasValidImageSignature(buffer, mimeType) {
 
 exports.uploadImage = async (req, res, next) => {
   try {
-    const { filename, mimeType, data } = req.body || {};
+    const { filename, mimeType, data, folder } = req.body || {};
 
     if (!mimeType || !ALLOWED_MIME_TYPES.has(String(mimeType).trim().toLowerCase())) {
       return sendError(
@@ -79,6 +83,30 @@ exports.uploadImage = async (req, res, next) => {
       .replace(/[^a-zA-Z0-9._-]/g, '_')
       .slice(0, 200);
 
+    if (isCloudinaryConfigured()) {
+      const cloudResult = await uploadBufferToCloudinary({
+        buffer,
+        mimeType: normalizedMime,
+        subfolder: folder
+      });
+
+      return sendSuccess(
+        res,
+        {
+          id: cloudResult.publicId,
+          url: cloudResult.url,
+          publicId: cloudResult.publicId,
+          folder: cloudResult.folder,
+          filename: safeFilename,
+          mimeType: normalizedMime,
+          size: cloudResult.bytes,
+          storage: 'cloudinary'
+        },
+        'Image uploaded to Cloudinary',
+        201
+      );
+    }
+
     const media = await Media.create({
       filename: safeFilename,
       mimeType: normalizedMime,
@@ -99,7 +127,8 @@ exports.uploadImage = async (req, res, next) => {
         url,
         filename: media.filename,
         mimeType: media.mimeType,
-        size: media.size
+        size: media.size,
+        storage: 'mongodb'
       },
       'Image uploaded successfully',
       201

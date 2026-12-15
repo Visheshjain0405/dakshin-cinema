@@ -284,7 +284,7 @@ export default function NewsEditor({
 
     setUploadingImage(true);
     try {
-      const uploaded = await uploadImageFile(file);
+      const uploaded = await uploadImageFile(file, 'news');
       setImageUrl(uploaded.url);
       showToast('Featured image uploaded', 'success');
     } catch (err: unknown) {

@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const axios = require('axios');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 
@@ -9,6 +10,10 @@ const { env } = require('../src/config/env');
 const Admin = require('../src/models/Admin');
 const Media = require('../src/models/Media');
 const { hasValidImageSignature } = require('../src/controllers/mediaController');
+const {
+  resolveCloudinaryFolder,
+  signCloudinaryParams
+} = require('../src/services/cloudinaryService');
 
 async function withTestServer(fn) {
   const server = http.createServer(app);
@@ -123,5 +128,87 @@ test('POST /api/media/upload requires authentication and validates MIME + signat
     Media.create = originalMediaCreate;
     Media.findById = originalMediaFindById;
     env.jwtSecret = prevSecret;
+  }
+});
+
+test('POST /api/media/upload uses Cloudinary under dakshin-cinema folder when configured', async () => {
+  const originalAdminFindById = Admin.findById;
+  const originalAxiosPost = axios.post;
+  const prevSecret = env.jwtSecret;
+  const prevCloudName = env.cloudinaryCloudName;
+  const prevApiKey = env.cloudinaryApiKey;
+  const prevApiSecret = env.cloudinaryApiSecret;
+  const prevFolder = env.cloudinaryFolder;
+
+  const adminId = new mongoose.Types.ObjectId();
+  env.jwtSecret = env.jwtSecret || 'test-media-secret';
+  env.cloudinaryCloudName = 'demo-cloud';
+  env.cloudinaryApiKey = '123456';
+  env.cloudinaryApiSecret = 'super-secret';
+  env.cloudinaryFolder = 'dakshin-cinema';
+
+  Admin.findById = () => ({
+    select: async () => ({ _id: adminId, name: 'Admin', email: 'a@b.com', role: 'admin' })
+  });
+
+  let capturedCall = null;
+  axios.post = async (url, body) => {
+    capturedCall = { url, body };
+    return {
+      data: {
+        public_id: 'dakshin-cinema/news/sample123',
+        secure_url: 'https://res.cloudinary.com/demo-cloud/image/upload/v1/dakshin-cinema/news/sample123.png',
+        format: 'png',
+        bytes: 16
+      }
+    };
+  };
+
+  assert.equal(resolveCloudinaryFolder('news'), 'dakshin-cinema/news');
+  assert.equal(resolveCloudinaryFolder(), 'dakshin-cinema');
+  assert.equal(
+    signCloudinaryParams({ folder: 'dakshin-cinema/news', timestamp: 1700000000 }, 'super-secret').length,
+    40
+  );
+
+  const token = jwt.sign({ id: String(adminId) }, env.jwtSecret, { expiresIn: '10m' });
+
+  try {
+    await withTestServer(async (baseUrl) => {
+      const res = await fetch(`${baseUrl}/api/media/upload`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          filename: 'hero.png',
+          mimeType: 'image/png',
+          folder: 'news',
+          data: `data:image/png;base64,${VALID_PNG_BYTES.toString('base64')}`
+        })
+      });
+      assert.equal(res.status, 201);
+      const body = await res.json();
+      assert.equal(body.data.storage, 'cloudinary');
+      assert.equal(body.data.folder, 'dakshin-cinema/news');
+      assert.equal(
+        body.data.url,
+        'https://res.cloudinary.com/demo-cloud/image/upload/v1/dakshin-cinema/news/sample123.png'
+      );
+      assert.equal(
+        capturedCall.url,
+        'https://api.cloudinary.com/v1_1/demo-cloud/image/upload'
+      );
+      assert.equal(capturedCall.body.folder, 'dakshin-cinema/news');
+    });
+  } finally {
+    Admin.findById = originalAdminFindById;
+    axios.post = originalAxiosPost;
+    env.jwtSecret = prevSecret;
+    env.cloudinaryCloudName = prevCloudName;
+    env.cloudinaryApiKey = prevApiKey;
+    env.cloudinaryApiSecret = prevApiSecret;
+    env.cloudinaryFolder = prevFolder;
   }
 });
