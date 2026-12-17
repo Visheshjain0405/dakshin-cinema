@@ -8,7 +8,11 @@ const {
   generateArticleFromSource,
   generateSeoMetadataOnly
 } = require('../services/groqNewsService');
-const { sanitizeArticleHtml, countWordsInHtml } = require('../utils/htmlSanitizer');
+const {
+  sanitizeArticleHtml,
+  countWordsInHtml,
+  addHeadingAnchorsAndToc
+} = require('../utils/htmlSanitizer');
 const { validateArticleSeo } = require('../services/seoValidationService');
 const {
   triggerFrontendRevalidation,
@@ -302,7 +306,7 @@ exports.createNews = async (req, res, next) => {
       relatedCelebrities: relatedCelebDocs,
       relatedArticles
     });
-    const sanitizedContent = sanitizeArticleHtml(enrichedContent);
+    const sanitizedContent = addHeadingAnchorsAndToc(sanitizeArticleHtml(enrichedContent));
     const computedWordCount = countWordsInHtml(sanitizedContent);
     const resolvedCanonicalUrl = resolveAutoCanonicalUrl(canonicalUrl, finalSlug);
 
@@ -435,7 +439,7 @@ exports.updateNews = async (req, res, next) => {
         relatedCelebrities: celebDocs,
         relatedArticles
       });
-      updates.content = sanitizeArticleHtml(enriched);
+      updates.content = addHeadingAnchorsAndToc(sanitizeArticleHtml(enriched));
       updates.wordCount = countWordsInHtml(updates.content);
     }
 
