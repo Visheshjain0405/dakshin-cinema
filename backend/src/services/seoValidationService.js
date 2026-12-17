@@ -314,11 +314,21 @@ function validateArticleSeo(article = {}) {
         : 'Add a Table of Contents linking to H2 sections.'
   });
 
+  const passCount = checks.filter((c) => c.status === 'pass').length;
+  const warningCount = checks.filter((c) => c.status === 'warning').length;
+  const errorCount = checks.filter((c) => c.status === 'error').length;
+  const totalChecks = checks.length;
+  const scorePercentage =
+    totalChecks > 0
+      ? Math.round(((passCount + warningCount * 0.5) / totalChecks) * 100)
+      : 0;
+
   const summary = {
-    passCount: checks.filter((c) => c.status === 'pass').length,
-    warningCount: checks.filter((c) => c.status === 'warning').length,
-    errorCount: checks.filter((c) => c.status === 'error').length,
-    totalChecks: checks.length
+    passCount,
+    warningCount,
+    errorCount,
+    totalChecks,
+    scorePercentage
   };
 
   return {

@@ -144,8 +144,13 @@ export default function NewsEditor({
   const [authorName, setAuthorName] = useState(
     initialArticle?.authorName || 'Dakshin Cinema'
   );
+  const siteBaseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001').replace(/\/+$/, '');
   const [canonicalUrl, setCanonicalUrl] = useState(
-    initialArticle?.canonicalUrl || ''
+    initialArticle?.canonicalUrl ||
+      (initialArticle?.slug ? `${siteBaseUrl}/news/${initialArticle.slug}` : '')
+  );
+  const [canonicalTouched, setCanonicalTouched] = useState(
+    Boolean(initialArticle?.canonicalUrl)
   );
   const [metaTitle, setMetaTitle] = useState(initialArticle?.seo?.metaTitle || '');
   const [metaDescription, setMetaDescription] = useState(initialArticle?.seo?.metaDescription || '');
@@ -210,7 +215,11 @@ export default function NewsEditor({
   const handleTitleChange = (val: string) => {
     setTitle(val);
     if (!slugTouched) {
-      setSlug(slugifyText(val));
+      const nextSlug = slugifyText(val);
+      setSlug(nextSlug);
+      if (!canonicalTouched) {
+        setCanonicalUrl(nextSlug ? `${siteBaseUrl}/news/${nextSlug}` : '');
+      }
     }
   };
 
@@ -496,8 +505,13 @@ export default function NewsEditor({
                 type="text"
                 value={slug}
                 onChange={(e) => {
+                  const nextSlug = e.target.value;
                   setSlugTouched(true);
-                  setSlug(e.target.value);
+                  setSlug(nextSlug);
+                  if (!canonicalTouched) {
+                    const normalized = slugifyText(nextSlug);
+                    setCanonicalUrl(normalized ? `${siteBaseUrl}/news/${normalized}` : '');
+                  }
                 }}
                 placeholder="article-url-slug"
                 className={`${inputClass} font-mono text-xs`}
@@ -612,8 +626,11 @@ export default function NewsEditor({
               <input
                 type="url"
                 value={canonicalUrl}
-                onChange={(e) => setCanonicalUrl(e.target.value)}
-                placeholder={`${(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001').replace(/\/+$/, '')}/news/${slug || 'article-slug'}`}
+                onChange={(e) => {
+                  setCanonicalTouched(true);
+                  setCanonicalUrl(e.target.value);
+                }}
+                placeholder={`${siteBaseUrl}/news/${slug || 'article-slug'}`}
                 className={inputClass}
               />
               {slug && (

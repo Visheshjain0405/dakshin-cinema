@@ -44,10 +44,16 @@ test('POST /api/media/upload requires authentication and validates MIME + signat
   const originalMediaCreate = Media.create;
   const originalMediaFindById = Media.findById;
   const prevSecret = env.jwtSecret;
+  const prevCloudName = env.cloudinaryCloudName;
+  const prevApiKey = env.cloudinaryApiKey;
+  const prevApiSecret = env.cloudinaryApiSecret;
 
   const adminId = new mongoose.Types.ObjectId();
   const mediaId = new mongoose.Types.ObjectId();
   env.jwtSecret = env.jwtSecret || 'test-media-secret';
+  env.cloudinaryCloudName = '';
+  env.cloudinaryApiKey = '';
+  env.cloudinaryApiSecret = '';
 
   Admin.findById = () => ({
     select: async () => ({ _id: adminId, name: 'Admin', email: 'a@b.com', role: 'admin' })
@@ -128,6 +134,9 @@ test('POST /api/media/upload requires authentication and validates MIME + signat
     Media.create = originalMediaCreate;
     Media.findById = originalMediaFindById;
     env.jwtSecret = prevSecret;
+    env.cloudinaryCloudName = prevCloudName;
+    env.cloudinaryApiKey = prevApiKey;
+    env.cloudinaryApiSecret = prevApiSecret;
   }
 });
 

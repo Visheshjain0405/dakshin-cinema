@@ -50,6 +50,7 @@ export interface SeoValidationReport {
     warningCount: number;
     errorCount: number;
     totalChecks: number;
+    scorePercentage?: number;
   };
   checks: SeoCheckItem[];
 }

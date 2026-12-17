@@ -53,7 +53,7 @@ export const siteConfig = {
   copyrightHolder: "Dakshin Cinema",
   socialLinks: [
     { label: "X (Twitter)", href: "#social-x", handle: "@dakshincinema" },
-    { label: "Instagram", href: "#social-instagram", handle: "@dakshincinema" },
+    { label: "Instagram", href: "https://instagram.com/dakshincinema6", handle: "@dakshincinema6" },
     { label: "YouTube", href: "#social-youtube", handle: "Dakshin Cinema" },
   ] satisfies SocialLink[],
 } as const;

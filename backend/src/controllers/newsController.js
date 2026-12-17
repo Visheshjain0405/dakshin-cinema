@@ -14,6 +14,10 @@ const {
   triggerFrontendRevalidation,
   buildNewsRevalidationPayload
 } = require('../services/seoSyncService');
+const {
+  resolveAutoCanonicalUrl,
+  enrichArticleHtmlWithLinks
+} = require('../services/articleEnrichmentService');
 const slugify = require('../utils/slugify');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
 
@@ -270,8 +274,37 @@ exports.createNews = async (req, res, next) => {
       return sendError(res, relatedValidation.error, 400);
     }
 
-    const sanitizedContent = sanitizeArticleHtml(content);
+    const [relatedMovieDocs, relatedCelebDocs, relatedArticles] = await Promise.all([
+      relatedValidation.value.relatedMovies?.length
+        ? Movie.find({ _id: { $in: relatedValidation.value.relatedMovies } })
+            .select('title slug')
+            .lean()
+        : Promise.resolve([]),
+      relatedValidation.value.relatedCelebrities?.length
+        ? Celebrity.find({ _id: { $in: relatedValidation.value.relatedCelebrities } })
+            .select('displayName fullName slug')
+            .lean()
+        : Promise.resolve([]),
+      News.find({
+        category: categoryDoc._id,
+        status: 'published',
+        isTrashed: { $ne: true }
+      })
+        .select('title slug')
+        .sort({ publishedAt: -1 })
+        .limit(2)
+        .lean()
+    ]);
+
+    const enrichedContent = enrichArticleHtmlWithLinks(content, {
+      category: categoryDoc,
+      relatedMovies: relatedMovieDocs,
+      relatedCelebrities: relatedCelebDocs,
+      relatedArticles
+    });
+    const sanitizedContent = sanitizeArticleHtml(enrichedContent);
     const computedWordCount = countWordsInHtml(sanitizedContent);
+    const resolvedCanonicalUrl = resolveAutoCanonicalUrl(canonicalUrl, finalSlug);
 
     const article = await News.create({
       title,
@@ -286,7 +319,7 @@ exports.createNews = async (req, res, next) => {
       seo: seo || { metaTitle: '', metaDescription: '', focusKeyword: '' },
       tags: Array.isArray(tags) ? tags : [],
       authorName: authorName || 'Dakshin Cinema',
-      canonicalUrl: canonicalUrl || '',
+      canonicalUrl: resolvedCanonicalUrl,
       scrapedArticleId: scrapedRecord ? scrapedRecord._id : null,
       relatedMovies: relatedValidation.value.relatedMovies || [],
       relatedCelebrities: relatedValidation.value.relatedCelebrities || [],
@@ -368,8 +401,49 @@ exports.updateNews = async (req, res, next) => {
     }
 
     if (updates.content) {
-      updates.content = sanitizeArticleHtml(updates.content);
+      const targetCatId = updates.category || article.category;
+      const targetMovieIds =
+        updates.relatedMovies !== undefined ? updates.relatedMovies : article.relatedMovies || [];
+      const targetCelebIds =
+        updates.relatedCelebrities !== undefined
+          ? updates.relatedCelebrities
+          : article.relatedCelebrities || [];
+      const [catDoc, movieDocs, celebDocs, relatedArticles] = await Promise.all([
+        targetCatId ? Category.findById(targetCatId).select('name slug').lean() : Promise.resolve(null),
+        targetMovieIds.length
+          ? Movie.find({ _id: { $in: targetMovieIds } }).select('title slug').lean()
+          : Promise.resolve([]),
+        targetCelebIds.length
+          ? Celebrity.find({ _id: { $in: targetCelebIds } }).select('displayName fullName slug').lean()
+          : Promise.resolve([]),
+        targetCatId
+          ? News.find({
+              _id: { $ne: article._id },
+              category: targetCatId,
+              status: 'published',
+              isTrashed: { $ne: true }
+            })
+              .select('title slug')
+              .sort({ publishedAt: -1 })
+              .limit(2)
+              .lean()
+          : Promise.resolve([])
+      ]);
+      const enriched = enrichArticleHtmlWithLinks(updates.content, {
+        category: catDoc,
+        relatedMovies: movieDocs,
+        relatedCelebrities: celebDocs,
+        relatedArticles
+      });
+      updates.content = sanitizeArticleHtml(enriched);
       updates.wordCount = countWordsInHtml(updates.content);
+    }
+
+    const effectiveSlug = updates.slug || article.slug;
+    if (updates.canonicalUrl !== undefined) {
+      updates.canonicalUrl = resolveAutoCanonicalUrl(updates.canonicalUrl, effectiveSlug);
+    } else if (!article.canonicalUrl || updates.slug) {
+      updates.canonicalUrl = resolveAutoCanonicalUrl('', effectiveSlug);
     }
 
     const targetStatus = updates.status || article.status;
@@ -625,6 +699,7 @@ exports.regenerateSeo = async (req, res, next) => {
 
     const oldSlug = article.slug;
     article.slug = uniqueSlug;
+    article.canonicalUrl = resolveAutoCanonicalUrl('', uniqueSlug);
     article.tags = seoResult.tags;
     article.seo = {
       metaTitle: seoResult.seoTitle,
