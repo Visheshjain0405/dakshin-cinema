@@ -138,6 +138,15 @@ test("filterRecentNewsArticles and buildNewsSitemapXml enforce 48-hour window an
       escapeXml('Director\'s Cut & "Special" <Preview>')
     )
   );
+
+  // When no article is within 48h, buildNewsSitemapXml must still emit <url> so Search Console doesn't error
+  const fallbackXml = buildNewsSitemapXml([stale], now);
+  assert.ok(fallbackXml.includes("<url>"));
+  assert.ok(fallbackXml.includes("old-story"));
+
+  const emptyXml = buildNewsSitemapXml([], now);
+  assert.ok(emptyXml.includes("<url>"));
+  assert.ok(emptyXml.includes(`${siteConfig.url}/`));
 });
 
 test("buildRobotsConfig allows crawling, disallows /api/ without blocking /search, and lists sitemaps", () => {

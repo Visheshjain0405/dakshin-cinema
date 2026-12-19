@@ -272,29 +272,54 @@ export function buildNewsSitemapXml(
     1000
   );
 
-  const urlNodes = recentArticles
-    .map((article) => {
-      const loc = escapeXml(`${baseUrl}/news/${article.slug}`);
-      const pubDate = escapeXml(new Date(article.publishedAt).toISOString());
-      const title = escapeXml(article.title);
-      const pubName = escapeXml(siteConfig.publisherName);
-      const lang = escapeXml(siteConfig.language);
+  // Google Search Console rejects an empty <urlset> with "Missing XML tag: url".
+  // If no article was published in the last 48h, fall back to up to 5 latest published articles.
+  const fallbackArticles =
+    recentArticles.length > 0
+      ? recentArticles
+      : articles
+          .filter(
+            (a) =>
+              a.status === "published" &&
+              Boolean(a.slug) &&
+              Boolean(a.publishedAt) &&
+              !Number.isNaN(new Date(a.publishedAt).getTime())
+          )
+          .sort(
+            (a, b) =>
+              new Date(b.publishedAt).getTime() -
+              new Date(a.publishedAt).getTime()
+          )
+          .slice(0, 5);
 
-      return [
-        "  <url>",
-        `    <loc>${loc}</loc>`,
-        "    <news:news>",
-        "      <news:publication>",
-        `        <news:name>${pubName}</news:name>`,
-        `        <news:language>${lang}</news:language>`,
-        "      </news:publication>",
-        `      <news:publication_date>${pubDate}</news:publication_date>`,
-        `      <news:title>${title}</news:title>`,
-        "    </news:news>",
-        "  </url>",
-      ].join("\n");
-    })
-    .join("\n");
+  const urlNodes =
+    fallbackArticles.length > 0
+      ? fallbackArticles
+          .map((article) => {
+            const loc = escapeXml(`${baseUrl}/news/${article.slug}`);
+            const pubDate = escapeXml(
+              new Date(article.publishedAt).toISOString()
+            );
+            const title = escapeXml(article.title);
+            const pubName = escapeXml(siteConfig.publisherName);
+            const lang = escapeXml(siteConfig.language);
+
+            return [
+              "  <url>",
+              `    <loc>${loc}</loc>`,
+              "    <news:news>",
+              "      <news:publication>",
+              `        <news:name>${pubName}</news:name>`,
+              `        <news:language>${lang}</news:language>`,
+              "      </news:publication>",
+              `      <news:publication_date>${pubDate}</news:publication_date>`,
+              `      <news:title>${title}</news:title>`,
+              "    </news:news>",
+              "  </url>",
+            ].join("\n");
+          })
+          .join("\n")
+      : `  <url>\n    <loc>${escapeXml(`${baseUrl}/`)}</loc>\n  </url>`;
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
