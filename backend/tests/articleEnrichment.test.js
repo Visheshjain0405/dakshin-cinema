@@ -49,7 +49,7 @@ test('enrichArticleHtmlWithLinks adds internal links and Instagram CTA idempoten
       relatedMovies: [{ title: 'Kalki 2898 AD', slug: 'kalki-2898-ad' }]
     });
     assert.equal(enrichedAgain.match(/instagram\.com\/dakshincinema6/g)?.length, 1);
-    assert.equal(enrichedAgain.match(/Read also:/g)?.length, 1);
+    assert.equal(enrichedAgain.match(/Read more:/g)?.length, 1);
   } finally {
     env.frontendUrl = prevUrl;
   }

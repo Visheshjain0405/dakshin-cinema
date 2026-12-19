@@ -10,6 +10,7 @@ const {
   regenerateWithAI,
   regenerateSeo,
   validateSeo,
+  autoEnrichContent,
   deleteNews
 } = require('../controllers/newsController');
 const { requireAuth } = require('../middleware/auth');
@@ -27,6 +28,7 @@ router.use(requireAuth);
 router.get('/', listNews);
 router.get('/:id', getNews);
 router.post('/validate-seo', validateSeo);
+router.post('/auto-enrich', autoEnrichContent);
 router.post('/', validate(createNewsSchema), createNews);
 router.put('/:id', validate(updateNewsSchema), updateNews);
 router.patch('/:id/status', validate(updateStatusSchema), updateNewsStatus);

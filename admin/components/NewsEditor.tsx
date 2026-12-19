@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import type { Category, NewsArticle, ScrapedArticle, SeoValidationReport } from '@/types';
 import {
+  autoEnrichNewsContent,
   createNews,
   fetchCategories,
   regenerateNewsSeo,
@@ -171,6 +172,7 @@ export default function NewsEditor({
     mapInitialRelatedCelebrities(initialArticle?.relatedCelebrities)
   );
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [enrichingContent, setEnrichingContent] = useState(false);
   const imageFileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -300,6 +302,33 @@ export default function NewsEditor({
       showToast(err instanceof Error ? err.message : 'Failed to upload image', 'error');
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleAutoEnrich = async () => {
+    const plainContent = content.replace(/<[^>]+>/g, '').trim();
+    if (!plainContent) {
+      showToast('Write article content first before auto-enriching', 'error');
+      return;
+    }
+    setEnrichingContent(true);
+    try {
+      const result = await autoEnrichNewsContent({
+        content,
+        category: categoryId || undefined,
+        tags: parsedTags,
+        focusKeyword: focusKeyword.trim(),
+        secondaryKeywords: parsedSecondaryKeywords,
+        relatedMovies: relatedMovies.map((m) => m._id),
+        relatedCelebrities: relatedCelebrities.map((c) => c._id),
+        excludeId: initialArticle?._id
+      });
+      setContent(result.content);
+      showToast('Added Table of Contents, Read More links & Instagram CTA', 'success');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Auto-enrich failed', 'error');
+    } finally {
+      setEnrichingContent(false);
     }
   };
 
@@ -532,9 +561,26 @@ export default function NewsEditor({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
-                Full News Content *
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
+                  Full News Content *
+                </label>
+                <button
+                  type="button"
+                  disabled={enrichingContent}
+                  onClick={handleAutoEnrich}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[11px] font-semibold transition cursor-pointer disabled:opacity-60"
+                >
+                  {enrichingContent ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {enrichingContent ? 'Enriching...' : 'Auto-Add TOC, Read More & Instagram'}
+                  </span>
+                </button>
+              </div>
               <RichTextEditor value={content} onChange={setContent} />
             </div>
           </div>

@@ -390,6 +390,23 @@ export async function validateNewsSeo(payload: {
   return res.data;
 }
 
+export async function autoEnrichNewsContent(payload: {
+  content: string;
+  category?: string;
+  tags?: string[];
+  focusKeyword?: string;
+  secondaryKeywords?: string[];
+  relatedMovies?: string[];
+  relatedCelebrities?: string[];
+  excludeId?: string;
+}): Promise<{ content: string; wordCount: number }> {
+  const res = await request<{ content: string; wordCount: number }>('/news/auto-enrich', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+  return res.data;
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
